@@ -1,4 +1,5 @@
 import { OfficeLocatorClient } from "@/components/OfficeLocatorClient";
+import { OFFICES } from "@/data/offices";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
@@ -9,5 +10,5 @@ export const metadata = buildPageMetadata({
 });
 
 export default function OfficesPage() {
-  return <OfficeLocatorClient />;
+  return <OfficeLocatorClient offices={OFFICES} />;
 }

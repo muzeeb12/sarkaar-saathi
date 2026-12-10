@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LIFE_EVENTS } from "@/data/lifeEvents";
 import { getDocumentSummaryBySlug } from "@/data/documentSummaries";
 import { usePortal } from "@/context/PortalContext";
+import { pickLocalized } from "@/lib/i18n";
 import { PortalIcon } from "./CategoryIcon";
 import { ModeBadge } from "./StatusBadge";
 import { ArrowRight, CheckCircle2, ClipboardCheck } from "lucide-react";
@@ -20,10 +21,12 @@ export function LifeEventsSection() {
     .map((slug) => getDocumentSummaryBySlug(slug))
     .filter((d): d is NonNullable<typeof d> => Boolean(d));
 
-  const servicesList =
-    language === "te" && activeEvent.additionalServicesTe
-      ? activeEvent.additionalServicesTe
-      : activeEvent.additionalServices;
+  const servicesList = pickLocalized(
+    language,
+    activeEvent.additionalServices,
+    activeEvent.additionalServicesTe,
+    activeEvent.additionalServicesHi
+  );
 
   return (
     <section id="life-events" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
@@ -46,15 +49,33 @@ export function LifeEventsSection() {
           aria-label={t.sections.lifeEventsTitle}
           className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:col-span-5 lg:grid-cols-1"
         >
-          {LIFE_EVENTS.map((ev) => {
+          {LIFE_EVENTS.map((ev, idx) => {
             const isActive = ev.id === activeEvent.id;
             return (
               <button
                 key={ev.id}
                 type="button"
                 role="tab"
+                id={`life-event-tab-${ev.id}`}
                 aria-selected={isActive}
+                aria-controls={isActive ? `life-event-panel-${ev.id}` : undefined}
                 onClick={() => setSelectedId(ev.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+                    e.preventDefault();
+                    const next = LIFE_EVENTS[(idx + 1) % LIFE_EVENTS.length];
+                    setSelectedId(next.id);
+                    document.getElementById(`life-event-tab-${next.id}`)?.focus();
+                  } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    const prev =
+                      LIFE_EVENTS[
+                        (idx - 1 + LIFE_EVENTS.length) % LIFE_EVENTS.length
+                      ];
+                    setSelectedId(prev.id);
+                    document.getElementById(`life-event-tab-${prev.id}`)?.focus();
+                  }
+                }}
                 className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
                   isActive
                     ? "border-[#0B1F3A] bg-[#0B1F3A] text-white shadow-md shadow-[#0B1F3A]/15"
@@ -73,14 +94,14 @@ export function LifeEventsSection() {
                   </div>
                   <div className="min-w-0">
                     <div className="truncate text-sm font-bold">
-                      {language === "te" ? ev.titleTe : ev.title}
+                      {pickLocalized(language, ev.title, ev.titleTe, ev.titleHi)}
                     </div>
                     <div
                       className={`truncate text-xs ${
                         isActive ? "text-slate-200" : "text-slate-600"
                       }`}
                     >
-                      {language === "te" && ev.subtitleTe ? ev.subtitleTe : ev.subtitle}
+                      {pickLocalized(language, ev.subtitle, ev.subtitleTe, ev.subtitleHi)}
                     </div>
                   </div>
                 </div>
@@ -96,7 +117,12 @@ export function LifeEventsSection() {
         </div>
 
         {/* Right: Active Stage Details & Recommended Documents */}
-        <div className="lg:col-span-7" role="tabpanel">
+        <div
+          id={`life-event-panel-${activeEvent.id}`}
+          role="tabpanel"
+          aria-labelledby={`life-event-tab-${activeEvent.id}`}
+          className="lg:col-span-7"
+        >
           <div
             key={activeEvent.id}
             className="h-full rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-[0_8px_32px_-12px_rgba(11,31,58,0.1)] animate-fade-in-up"
@@ -108,12 +134,10 @@ export function LifeEventsSection() {
                 </div>
                 <div>
                   <span className="inline-block rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-[#9A3412]">
-                    {language === "te" && activeEvent.stageTagTe
-                      ? activeEvent.stageTagTe
-                      : activeEvent.stageTag}
+                    {pickLocalized(language, activeEvent.stageTag, activeEvent.stageTagTe, activeEvent.stageTagHi)}
                   </span>
                   <h3 className="mt-1 text-xl font-extrabold text-[#0B1F3A]">
-                    {language === "te" ? activeEvent.titleTe : activeEvent.title}
+                    {pickLocalized(language, activeEvent.title, activeEvent.titleTe, activeEvent.titleHi)}
                   </h3>
                 </div>
               </div>
@@ -128,9 +152,7 @@ export function LifeEventsSection() {
             </div>
 
             <p className="mt-4 text-sm leading-relaxed text-slate-700 sm:text-base">
-              {language === "te" && activeEvent.descriptionTe
-                ? activeEvent.descriptionTe
-                : activeEvent.description}
+              {pickLocalized(language, activeEvent.description, activeEvent.descriptionTe, activeEvent.descriptionHi)}
             </p>
 
             {/* Recommended Documents */}
@@ -148,11 +170,11 @@ export function LifeEventsSection() {
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-[#0B1F3A] group-hover:underline">
-                          {language === "te" ? doc.nameTe : doc.name}
+                          {pickLocalized(language, doc.name, doc.nameTe, doc.nameHi)}
                         </span>
                       </div>
                       <p className="mt-1 line-clamp-2 text-xs text-slate-600">
-                        {language === "te" ? doc.issuingAuthorityTe : doc.issuingAuthority}
+                        {pickLocalized(language, doc.issuingAuthority, doc.issuingAuthorityTe, doc.issuingAuthorityHi)}
                       </p>
                     </div>
                     <div className="mt-3 flex items-center justify-between">

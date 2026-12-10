@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowUpRight, Fingerprint, CreditCard, IndianRupee, Award, Shield, Baby } from "lucide-react";
 import { DOCUMENT_SUMMARIES, QUICK_ACCESS_SLUGS } from "@/data/documentSummaries";
 import { usePortal } from "@/context/PortalContext";
+import { pickLocalized } from "@/lib/i18n";
 import { ModeBadge } from "./StatusBadge";
 
 function QuickIcon({ slug }: { slug: string }) {
@@ -68,16 +69,16 @@ export function QuickAccessSection() {
               </div>
 
               <h3 className="mt-4 text-lg font-bold text-[#0B1F3A] group-hover:text-[#1d4477] transition">
-                {language === "te" ? doc.nameTe : doc.name}
+                {pickLocalized(language, doc.name, doc.nameTe, doc.nameHi)}
               </h3>
               <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-600">
-                {language === "te" ? doc.shortDescriptionTe : doc.shortDescription}
+                {pickLocalized(language, doc.shortDescription, doc.shortDescriptionTe, doc.shortDescriptionHi)}
               </p>
             </div>
 
             <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-semibold text-[#0B1F3A]">
               <span className="text-slate-600">
-                {language === "te" ? doc.categoryLabelTe : doc.categoryLabel}
+                {pickLocalized(language, doc.categoryLabel, doc.categoryLabelTe, doc.categoryLabelHi)}
               </span>
               <span className="inline-flex items-center gap-1 group-hover:translate-x-0.5 transition">
                 {t.common.viewDetails}

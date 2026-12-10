@@ -6,6 +6,7 @@ import { X, ShieldCheck, UserCheck, Bookmark, LogOut, AlertTriangle } from "luci
 import Link from "next/link";
 import { getDocumentSummaryBySlug } from "@/data/documentSummaries";
 import { clampInput, detectSensitiveInput, INPUT_LIMITS } from "@/lib/inputSafety";
+import { pickLocalized } from "@/lib/i18n";
 
 export function DemoLoginModal() {
   const {
@@ -132,7 +133,7 @@ export function DemoLoginModal() {
                             onClick={() => setIsLoginModalOpen(false)}
                             className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-sm font-medium text-[#0B1F3A] ring-1 ring-slate-200 hover:border-[#0B1F3A] transition"
                           >
-                            <span>{language === "te" ? doc.nameTe : doc.name}</span>
+                            <span>{pickLocalized(language, doc.name, doc.nameTe, doc.nameHi)}</span>
                             <span className="text-xs font-semibold text-slate-600">
                               {t.modal.openArrow}
                             </span>

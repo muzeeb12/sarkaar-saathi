@@ -5,6 +5,7 @@ import { ShieldCheck, ExternalLink, MapPin, ClipboardCheck, BookOpen } from "luc
 import { usePortal } from "@/context/PortalContext";
 import { OFFICIAL_PORTALS } from "@/data/portalsAndFaqs";
 import { DOCUMENT_SUMMARIES } from "@/data/documentSummaries";
+import { pickLocalized } from "@/lib/i18n";
 
 const POPULAR_FOOTER_SLUGS = [
   "income-certificate",
@@ -52,9 +53,29 @@ export function Footer() {
             </h2>
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
+                <Link href="/assistant" className="text-slate-200 hover:text-white transition">
+                  {pickLocalized(language, "Saathi AI Assistant", "సాథీ AI సహాయకుడు", "साथी AI सहायक (Saathi AI)")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/journey" className="text-slate-200 hover:text-white transition">
+                  {pickLocalized(language, "Citizen Journey Engine", "పౌర ప్రయాణ మార్గదర్శి", "नागरिक यात्रा इंजन (Citizen Journey)")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/schemes" className="text-slate-200 hover:text-white transition">
+                  {pickLocalized(language, "Government Scheme Finder", "ప్రభుత్వ పథకాల అన్వేషణ", "सरकारी योजना खोजकर्ता (Scheme Finder)")}
+                </Link>
+              </li>
+              <li>
                 <Link href="/documents" className="inline-flex items-center gap-2 text-slate-200 hover:text-white transition">
                   <BookOpen className="h-3.5 w-3.5 text-[#FF9933]" aria-hidden="true" />
                   {t.nav.documents}
+                </Link>
+              </li>
+              <li>
+                <Link href="/updates" className="text-slate-200 hover:text-white transition">
+                  {t.nav.updates}
                 </Link>
               </li>
               <li>
@@ -99,7 +120,7 @@ export function Footer() {
                     href={`/documents/${doc.slug}`}
                     className="text-slate-200 hover:text-white transition"
                   >
-                    {language === "te" ? doc.nameTe : doc.name}
+                    <span>{pickLocalized(language, doc.name, doc.nameTe, doc.nameHi)}</span>
                   </Link>
                 </li>
               ))}

@@ -1,16 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { DocumentGuide } from "@/types/portal";
+import {
+  DocumentGuide,
+  DocumentLifecycleBundle,
+  DocumentLifecycleHiBundle,
+} from "@/types/portal";
 import { usePortal } from "@/context/PortalContext";
+import { mapDocumentGuideForLanguage } from "@/lib/documentLocalization";
+import { pickLocalized } from "@/lib/i18n";
 import { ModeBadge, DemoBadge } from "./StatusBadge";
 import { FaqAccordion } from "./FaqAccordion";
+import { DocumentLifecycleAndUpdates } from "./DocumentLifecycleAndUpdates";
 import {
   ArrowLeft,
   Bookmark,
+  Bot,
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  Compass,
   ExternalLink,
   FileCheck,
   Files,
@@ -18,41 +27,39 @@ import {
   IndianRupee,
   Info,
   MapPin,
+  RefreshCw,
   ShieldAlert,
   Users,
 } from "lucide-react";
 
-export function DocumentDetailClient({ doc }: { doc: DocumentGuide }) {
+export function DocumentDetailClient({
+  doc,
+  lifecycle,
+  lifecycleHi,
+}: {
+  doc: DocumentGuide;
+  lifecycle?: DocumentLifecycleBundle;
+  lifecycleHi?: DocumentLifecycleHiBundle;
+}) {
   const { language, t, demoUser, toggleSavedDoc } = usePortal();
   const isSaved = demoUser?.savedDocs.includes(doc.slug) ?? false;
-  const te = language === "te" ? doc.te : undefined;
-
-  const whatIsIt = te?.whatIsIt ?? doc.whatIsIt;
-  const whyRequired = te?.whyRequired ?? doc.whyRequired;
-  const whoIsEligible = te?.whoIsEligible ?? doc.whoIsEligible;
-  const whereToApply = te?.whereToApply ?? doc.whereToApply;
-  const canApplyExplanation =
-    te?.canApplyFromHomeExplanation ?? doc.canApplyFromHome.explanation;
-  const requiredDocs = doc.requiredDocuments.map((item, idx) => ({
-    ...item,
-    name: te?.requiredDocuments[idx]?.name ?? item.name,
-    note: te?.requiredDocuments[idx]?.note ?? item.note,
-  }));
-  const originals = te?.originalsToCarry ?? doc.originalsToCarry;
-  const photocopySummary = te?.photocopySummary ?? doc.photocopyRequirements.summary;
-  const feeAmount = te?.applicationFees.amount ?? doc.applicationFees.amount;
-  const feeNote = te?.applicationFees.note ?? doc.applicationFees.note;
-  const processingDuration = te?.processingTime.duration ?? doc.processingTime.duration;
-  const processingNote = te?.processingTime.note ?? doc.processingTime.note;
-  const procedures = doc.applicationProcedure.map((step, idx) => ({
-    stepTitle: te?.applicationProcedure[idx]?.stepTitle ?? step.stepTitle,
-    description: te?.applicationProcedure[idx]?.description ?? step.description,
-  }));
-  const faqs = doc.faqs.map((faq, idx) => ({
-    ...faq,
-    questionTe: te?.faqs[idx]?.question ?? faq.questionTe,
-    answerTe: te?.faqs[idx]?.answer ?? faq.answerTe,
-  }));
+  const localizedDoc = mapDocumentGuideForLanguage(doc, language);
+  const {
+    whatIsIt,
+    whyRequired,
+    whoIsEligible,
+    whereToApply,
+    canApplyExplanation,
+    requiredDocuments: requiredDocs,
+    originalsToCarry: originals,
+    photocopySummary,
+    applicationFeeAmount: feeAmount,
+    applicationFeeNote: feeNote,
+    processingDuration,
+    processingNote,
+    applicationProcedure: procedures,
+    faqs,
+  } = localizedDoc;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -76,7 +83,7 @@ export function DocumentDetailClient({ doc }: { doc: DocumentGuide }) {
           <div className="max-w-3xl">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-[#0B1F3A]">
-                {language === "te" ? doc.categoryLabelTe : doc.categoryLabel}
+                {pickLocalized(language, doc.categoryLabel, doc.categoryLabelTe, doc.categoryLabelHi)}
               </span>
               <ModeBadge mode={doc.mode} />
               {doc.featuredDeepGuide && (
@@ -87,18 +94,18 @@ export function DocumentDetailClient({ doc }: { doc: DocumentGuide }) {
             </div>
 
             <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-[#0B1F3A] sm:text-4xl">
-              {language === "te" ? doc.nameTe : doc.name}
+              {pickLocalized(language, doc.name, doc.nameTe, doc.nameHi)}
             </h1>
-            {language === "te" && (
+            {language !== "en" && (
               <p className="mt-1 text-sm font-semibold text-slate-600">{doc.name}</p>
             )}
             <p className="mt-3 text-base leading-relaxed text-slate-700">
-              {language === "te" ? doc.shortDescriptionTe : doc.shortDescription}
+              {pickLocalized(language, doc.shortDescription, doc.shortDescriptionTe, doc.shortDescriptionHi)}
             </p>
             <p className="mt-3 text-xs font-semibold text-slate-600">
               {t.detail.issuingAuthority}{" "}
               <span className="text-[#0B1F3A]">
-                {language === "te" ? doc.issuingAuthorityTe : doc.issuingAuthority}
+                {pickLocalized(language, doc.issuingAuthority, doc.issuingAuthorityTe, doc.issuingAuthorityHi)}
               </span>
             </p>
           </div>
@@ -231,7 +238,7 @@ export function DocumentDetailClient({ doc }: { doc: DocumentGuide }) {
             <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {requiredDocs.map((req) => (
                 <div
-                  key={req.name}
+                  key={req.key}
                   className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-3"
                 >
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#138808] mt-0.5" aria-hidden="true" />
@@ -329,7 +336,7 @@ export function DocumentDetailClient({ doc }: { doc: DocumentGuide }) {
             </h2>
             <div className="mt-4 space-y-4">
               {procedures.map((step, index) => (
-                <div key={step.stepTitle} className="flex gap-4">
+                <div key={step.key} className="flex gap-4">
                   <div className="flex flex-col items-center">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0B1F3A] text-xs font-bold text-white">
                       {index + 1}
@@ -385,6 +392,14 @@ export function DocumentDetailClient({ doc }: { doc: DocumentGuide }) {
             </h2>
             <FaqAccordion items={faqs} idPrefix={`doc-${doc.slug}`} variant="compact" />
           </section>
+
+          {/* 14. Complete Document Lifecycle & Document Update Explorer */}
+          {lifecycle && (
+            <DocumentLifecycleAndUpdates
+              bundle={lifecycle}
+              bundleHi={lifecycleHi}
+            />
+          )}
         </div>
 
         {/* Right 4 Columns: Sticky Action Sidebar */}
@@ -397,6 +412,38 @@ export function DocumentDetailClient({ doc }: { doc: DocumentGuide }) {
 
               <div className="mt-4 space-y-3">
                 <Link
+                  href={`/assistant?doc=${doc.slug}`}
+                  className="flex w-full items-center justify-between rounded-xl bg-[#FF9933] px-4 py-3 text-sm font-bold text-[#0B1F3A] hover:bg-[#f58a1f] transition"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Bot className="h-4 w-4 text-[#0B1F3A]" aria-hidden="true" />
+                    {pickLocalized(
+                      language,
+                      "Ask Saathi AI About This Doc",
+                      "సాథీ AI ని అడగండి",
+                      "इस दस्तावेज़ के बारे में साथी AI से पूछें"
+                    )}
+                  </span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+
+                <Link
+                  href={`/journey?doc=${doc.slug}`}
+                  className="flex w-full items-center justify-between rounded-xl border border-[#0B1F3A] bg-white px-4 py-3 text-sm font-bold text-[#0B1F3A] hover:bg-slate-50 transition"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Compass className="h-4 w-4 text-[#9A3412]" aria-hidden="true" />
+                    {pickLocalized(
+                      language,
+                      "Start 7-Step Journey",
+                      "7-అడుగుల ప్రయాణ గైడ్",
+                      "7-चरणीय यात्रा शुरू करें"
+                    )}
+                  </span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+
+                <Link
                   href={`/checklist?doc=${doc.slug}`}
                   className="flex w-full items-center justify-between rounded-xl bg-[#0B1F3A] px-4 py-3 text-sm font-semibold text-white hover:bg-[#133158] transition"
                 >
@@ -406,6 +453,24 @@ export function DocumentDetailClient({ doc }: { doc: DocumentGuide }) {
                   </span>
                   <span aria-hidden="true">→</span>
                 </Link>
+
+                {lifecycle && (
+                  <a
+                    href="#update-explorer"
+                    className="flex w-full items-center justify-between rounded-xl border border-orange-300 bg-orange-50 px-4 py-3 text-sm font-semibold text-[#9A3412] hover:bg-orange-100 transition"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <RefreshCw className="h-4 w-4 text-[#9A3412]" aria-hidden="true" />
+                      {pickLocalized(
+                        language,
+                        `Update Existing Document (${lifecycle.updateOptions.length})`,
+                        `పత్రాన్ని అప్‌డేట్ చేయండి (${lifecycle.updateOptions.length})`,
+                        `दस्तावेज़ अपडेट करें (${lifecycle.updateOptions.length})`
+                      )}
+                    </span>
+                    <span aria-hidden="true">↓</span>
+                  </a>
+                )}
 
                 <Link
                   href="/offices"

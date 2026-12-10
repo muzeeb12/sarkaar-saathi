@@ -1,8 +1,17 @@
 import { DocumentGuide } from "@/types/portal";
 import { getDocumentSummaryBySlug } from "./documentSummaries";
 import { DOCUMENTS_TE } from "./documentsTe";
+import { DOCUMENTS_HI } from "./documentsHi";
 
-const RAW_DOCUMENTS: Omit<DocumentGuide, "categoryLabelTe" | "issuingAuthorityTe">[] = [
+const RAW_DOCUMENTS: Omit<
+  DocumentGuide,
+  | "nameHi"
+  | "shortDescriptionHi"
+  | "categoryLabelTe"
+  | "categoryLabelHi"
+  | "issuingAuthorityTe"
+  | "issuingAuthorityHi"
+>[] = [
   {
     slug: "income-certificate",
     name: "Income Certificate",
@@ -1387,9 +1396,14 @@ export const DOCUMENTS: DocumentGuide[] = RAW_DOCUMENTS.map((doc) => {
   const summary = getDocumentSummaryBySlug(doc.slug);
   return {
     ...doc,
+    nameHi: summary?.nameHi ?? doc.name,
+    shortDescriptionHi: summary?.shortDescriptionHi ?? doc.shortDescription,
     categoryLabelTe: summary?.categoryLabelTe ?? doc.categoryLabel,
+    categoryLabelHi: summary?.categoryLabelHi ?? doc.categoryLabel,
     issuingAuthorityTe: summary?.issuingAuthorityTe ?? doc.issuingAuthority,
+    issuingAuthorityHi: summary?.issuingAuthorityHi ?? doc.issuingAuthority,
     te: DOCUMENTS_TE[doc.slug],
+    hi: DOCUMENTS_HI[doc.slug],
   };
 });
 

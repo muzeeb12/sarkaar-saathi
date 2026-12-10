@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DOCUMENTS, getDocumentBySlug } from "@/data/documents";
+import { getDocumentLifecycleBySlug } from "@/data/documentUpdates";
+import { DOCUMENT_LIFECYCLES_HI } from "@/data/documentUpdatesHi";
 import { DocumentDetailClient } from "@/components/DocumentDetailClient";
 import { buildPageMetadata, getSiteUrl, serializeJsonLd } from "@/lib/seo";
 
@@ -39,6 +41,9 @@ export default async function DocumentDetailPage({
   if (!doc) {
     notFound();
   }
+
+  const lifecycle = getDocumentLifecycleBySlug(slug);
+  const lifecycleHi = DOCUMENT_LIFECYCLES_HI[slug];
 
   const siteUrl = getSiteUrl();
   const breadcrumbJsonLd = {
@@ -94,7 +99,11 @@ export default async function DocumentDetailPage({
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
         />
       )}
-      <DocumentDetailClient doc={doc} />
+      <DocumentDetailClient
+        doc={doc}
+        lifecycle={lifecycle}
+        lifecycleHi={lifecycleHi}
+      />
     </>
   );
 }

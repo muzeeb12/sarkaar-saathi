@@ -22,7 +22,7 @@ export default function HomePage() {
     url: siteUrl,
     description:
       "Independent informational citizen-guidance platform prototype for Indian government documentation and official portal links. Not affiliated with any government body.",
-    inLanguage: ["en-IN", "te-IN"],
+    inLanguage: ["en-IN", "te-IN", "hi-IN"],
   };
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   CHECKLIST_STATES,
@@ -9,8 +9,16 @@ import {
   getChecklistTemplateBySlug,
 } from "@/data/checklists";
 import { CHECKLIST_LABELS_TE } from "@/data/checklistsTe";
+import {
+  CHECKLIST_DEPT_HI,
+  CHECKLIST_LABELS_HI,
+  getChecklistStateNoteHi,
+} from "@/data/checklistsHi";
 import { getDocumentSummaryBySlug } from "@/data/documentSummaries";
 import { usePortal } from "@/context/PortalContext";
+import { pickLocalized } from "@/lib/i18n";
+import { useLocationSearch } from "@/lib/useLocationSearch";
+import { Language } from "@/types/portal";
 import { ModeBadge, DemoBadge } from "./StatusBadge";
 import {
   AlertTriangle,
@@ -27,7 +35,13 @@ import {
 
 export function SmartChecklistClient({ initialDocSlug }: { initialDocSlug?: string }) {
   const { language, t } = usePortal();
-  const initialTrimmed = initialDocSlug?.trim() || undefined;
+  const locationSearch = useLocationSearch();
+  const urlDocParam = useMemo(
+    () => new URLSearchParams(locationSearch).get("doc")?.trim() || undefined,
+    [locationSearch]
+  );
+
+  const initialTrimmed = (urlDocParam ?? initialDocSlug?.trim()) || undefined;
   const initialTemplate = initialTrimmed
     ? getChecklistTemplateBySlug(initialTrimmed)
     : CHECKLIST_TEMPLATES[0];
@@ -54,12 +68,59 @@ export function SmartChecklistClient({ initialDocSlug }: { initialDocSlug?: stri
   });
   const [checkedIds, setCheckedIds] = useState<Record<string, boolean>>({});
 
+  // Sync checklist selection strictly when URL query or Server Component prop changes
+  // (e.g. Next.js navigation or browser Back/Forward), never overwriting manual user picks.
+  const syncedNavRef = useRef<{
+    locationSearch: string;
+    initialDocSlug?: string;
+  }>({
+    locationSearch,
+    initialDocSlug,
+  });
+
+  useEffect(() => {
+    const prev = syncedNavRef.current;
+    if (
+      prev.locationSearch === locationSearch &&
+      prev.initialDocSlug === initialDocSlug
+    ) {
+      return;
+    }
+    syncedNavRef.current = { locationSearch, initialDocSlug };
+
+    const targetSlug = urlDocParam ?? initialDocSlug?.trim() ?? undefined;
+    const nextTemplate = targetSlug
+      ? getChecklistTemplateBySlug(targetSlug)
+      : CHECKLIST_TEMPLATES[0];
+
+    setSelectedDocSlug(nextTemplate?.docSlug ?? "");
+    setGeneratedConfig((curr) => ({
+      ...curr,
+      docSlug: nextTemplate ? nextTemplate.docSlug : null,
+      unavailableSlug: targetSlug && !nextTemplate ? targetSlug : undefined,
+    }));
+    setCheckedIds({});
+  }, [locationSearch, urlDocParam, initialDocSlug]);
+
   const districtsForState = DISTRICTS_BY_STATE[selectedState] ?? ["District HQ"];
 
   const handleStateChange = (newState: string) => {
     setSelectedState(newState);
     const list = DISTRICTS_BY_STATE[newState] ?? ["District HQ"];
     setSelectedDistrict(list[0]);
+    setGeneratedConfig((prev) => ({
+      ...prev,
+      state: newState,
+      district: list[0],
+    }));
+  };
+
+  const handleDistrictChange = (newDistrict: string) => {
+    setSelectedDistrict(newDistrict);
+    setGeneratedConfig((prev) => ({
+      ...prev,
+      district: newDistrict,
+    }));
   };
 
   const handleGenerate = (e: React.FormEvent) => {
@@ -93,14 +154,15 @@ export function SmartChecklistClient({ initialDocSlug }: { initialDocSlug?: stri
 
   const summary = template ? getDocumentSummaryBySlug(template.docSlug) : undefined;
   const displayDocName = template
-    ? language === "te" && summary
-      ? summary.nameTe
-      : template.docName
+    ? pickLocalized(language, template.docName, summary?.nameTe, summary?.nameHi)
     : "";
   const displayDept = template
-    ? language === "te" && summary
-      ? summary.issuingAuthorityTe
-      : template.department
+    ? pickLocalized(
+        language,
+        template.department,
+        summary?.issuingAuthorityTe,
+        CHECKLIST_DEPT_HI[template.docSlug] ?? summary?.issuingAuthorityHi
+      )
     : "";
 
   const allItems = useMemo(
@@ -127,8 +189,10 @@ export function SmartChecklistClient({ initialDocSlug }: { initialDocSlug?: stri
     ? language === "te"
       ? template.stateNotesTe?.[generatedConfig.state] ??
         `నమూనా డెమో నియమం: ${generatedConfig.state} రాష్ట్ర రెవెన్యూ/పోర్టల్ నిబంధనలు వర్తిస్తాయి; ఖచ్చితమైన పత్రాల వివరాలను అధికారిక రాష్ట్ర పోర్టల్‌లో తనిఖీ చేయండి.`
-      : template.stateNotes[generatedConfig.state] ??
-        `Sample Demo Note: Standard ${generatedConfig.state} revenue/portal verification rules apply; verify exact local document norms on your state portal.`
+      : language === "hi"
+        ? getChecklistStateNoteHi(template.docSlug, generatedConfig.state)
+        : template.stateNotes[generatedConfig.state] ??
+          `Sample Demo Note: Standard ${generatedConfig.state} revenue/portal verification rules apply; verify exact local document norms on your state portal.`
     : "";
 
   return (
@@ -185,7 +249,7 @@ export function SmartChecklistClient({ initialDocSlug }: { initialDocSlug?: stri
             <select
               id="checklist-district-select"
               value={selectedDistrict}
-              onChange={(e) => setSelectedDistrict(e.target.value)}
+              onChange={(e) => handleDistrictChange(e.target.value)}
               className="w-full rounded-xl border border-slate-300 bg-[#F8FAFC] px-3.5 py-2.5 text-sm font-medium text-[#0B1F3A] focus:border-[#0B1F3A] focus:bg-white"
             >
               {districtsForState.map((dist) => (
@@ -216,7 +280,7 @@ export function SmartChecklistClient({ initialDocSlug }: { initialDocSlug?: stri
                 const tplSummary = getDocumentSummaryBySlug(tpl.docSlug);
                 return (
                   <option key={tpl.docSlug} value={tpl.docSlug}>
-                    {language === "te" && tplSummary ? tplSummary.nameTe : tpl.docName}
+                    {pickLocalized(language, tpl.docName, tplSummary?.nameTe, tplSummary?.nameHi)}
                   </option>
                 );
               })}
@@ -418,7 +482,7 @@ function ChecklistGroup({
   icon: React.ReactNode;
   items: { id: string; label: string; labelTe?: string; note?: string }[];
   checkedIds: Record<string, boolean>;
-  language: "en" | "te";
+  language: Language;
   onToggle: (id: string) => void;
 }) {
   return (
@@ -430,10 +494,12 @@ function ChecklistGroup({
       <ul className="mt-4 space-y-2.5">
         {items.map((item) => {
           const checked = Boolean(checkedIds[item.id]);
-          const displayLabel =
-            language === "te"
-              ? item.labelTe ?? CHECKLIST_LABELS_TE[item.id] ?? item.label
-              : item.label;
+          const displayLabel = pickLocalized(
+            language,
+            item.label,
+            item.labelTe ?? CHECKLIST_LABELS_TE[item.id],
+            CHECKLIST_LABELS_HI[item.id]
+          );
           return (
             <li key={item.id}>
               <button

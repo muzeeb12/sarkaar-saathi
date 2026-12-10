@@ -2,6 +2,7 @@
 
 import { OFFICIAL_PORTALS, GENERAL_FAQS } from "@/data/portalsAndFaqs";
 import { usePortal } from "@/context/PortalContext";
+import { pickLocalized } from "@/lib/i18n";
 import { ExternalLink, Globe2, HelpCircle } from "lucide-react";
 import { FaqAccordion } from "./FaqAccordion";
 
@@ -37,7 +38,7 @@ export function PortalsAndFaqSection() {
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-[#0B1F3A]">
                     <Globe2 className="h-3.5 w-3.5 text-[#138808]" aria-hidden="true" />
-                    {language === "te" && portal.categoryTe ? portal.categoryTe : portal.category}
+                    {pickLocalized(language, portal.category, portal.categoryTe, portal.categoryHi)}
                   </span>
                   <ExternalLink className="h-4 w-4 text-slate-600 group-hover:text-[#0B1F3A] transition" aria-hidden="true" />
                 </div>
@@ -45,9 +46,7 @@ export function PortalsAndFaqSection() {
                   {portal.name}
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                  {language === "te" && portal.descriptionTe
-                    ? portal.descriptionTe
-                    : portal.description}
+                  {pickLocalized(language, portal.description, portal.descriptionTe, portal.descriptionHi)}
                 </p>
               </div>
               <div className="mt-4 text-[11px] font-mono text-slate-600 truncate">

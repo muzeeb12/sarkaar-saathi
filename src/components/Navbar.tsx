@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LanguageSelector } from "@/components/LanguageSelector";
 import { usePortal } from "@/context/PortalContext";
-import { Languages, LogIn, Menu, UserCheck, X } from "lucide-react";
+import { LogIn, Menu, UserCheck, X } from "lucide-react";
 
 export function Navbar() {
   const pathname = usePathname();
-  const { language, toggleLanguage, t, demoUser, setIsLoginModalOpen } = usePortal();
+  const { t, demoUser, setIsLoginModalOpen } = usePortal();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -24,7 +25,12 @@ export function Navbar() {
 
   const navItems = [
     { href: "/", label: t.nav.home },
+    { href: "/assistant", label: t.nav.assistant },
+    { href: "/journey", label: t.nav.journey },
+    { href: "/readiness", label: t.nav.readiness },
+    { href: "/schemes", label: t.nav.schemes },
     { href: "/documents", label: t.nav.documents },
+    { href: "/updates", label: t.nav.updates },
     { href: "/services", label: t.nav.services },
     { href: "/offices", label: t.nav.offices },
     { href: "/how-it-works", label: t.nav.howItWorks },
@@ -75,7 +81,7 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors whitespace-nowrap ${
+                className={`rounded-lg px-2 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                   isActive
                     ? "bg-[#0B1F3A]/10 text-[#0B1F3A]"
                     : "text-slate-700 hover:bg-slate-100 hover:text-[#0B1F3A]"
@@ -89,26 +95,8 @@ export function Navbar() {
 
         {/* Right Actions */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* English / Telugu Language Switcher */}
-          <button
-            onClick={toggleLanguage}
-            type="button"
-            aria-label={
-              language === "en"
-                ? "Switch interface language to Telugu"
-                : "Switch interface language to English"
-            }
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-[#0B1F3A] hover:border-slate-400 hover:bg-slate-100 transition cursor-pointer"
-          >
-            <Languages className="h-3.5 w-3.5 text-[#B45309]" aria-hidden="true" />
-            <span className={language === "en" ? "font-extrabold text-[#0B1F3A]" : "text-slate-600"}>
-              EN
-            </span>
-            <span className="text-slate-600" aria-hidden="true">|</span>
-            <span className={language === "te" ? "font-extrabold text-[#0B1F3A]" : "text-slate-600"}>
-              తెలుగు
-            </span>
-          </button>
+          {/* English / Telugu / Hindi Language Selector */}
+          <LanguageSelector compact />
 
           {/* Login (Demo Only) */}
           <button

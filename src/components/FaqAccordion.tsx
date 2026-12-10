@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { DocumentFAQ } from "@/types/portal";
 import { usePortal } from "@/context/PortalContext";
+import { pickLocalized } from "@/lib/i18n";
 
 interface FaqAccordionProps {
   items: DocumentFAQ[];
@@ -25,10 +26,8 @@ export function FaqAccordion({
         const isOpen = openFaq === idx;
         const buttonId = `${idPrefix}-btn-${idx}`;
         const panelId = `${idPrefix}-panel-${idx}`;
-        const question =
-          language === "te" && faq.questionTe ? faq.questionTe : faq.question;
-        const answer =
-          language === "te" && faq.answerTe ? faq.answerTe : faq.answer;
+        const question = pickLocalized(language, faq.question, faq.questionTe, faq.questionHi);
+        const answer = pickLocalized(language, faq.answer, faq.answerTe, faq.answerHi);
 
         return (
           <div

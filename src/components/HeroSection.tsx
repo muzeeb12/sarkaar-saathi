@@ -13,11 +13,24 @@ import {
   ShieldCheck,
   Building2,
   AlertTriangle,
+  Bot,
+  Compass,
+  Landmark,
 } from "lucide-react";
 import { DOCUMENT_SUMMARIES } from "@/data/documentSummaries";
+import { SAMPLE_OFFICE_COUNT } from "@/data/officeMeta";
+import { resolveLocalizedSearchEntry } from "@/lib/smartSearchLocalization";
+import {
+  HERO_POPULAR_SUGGESTIONS,
+  INTENT_DETECTED_PREFIX,
+  SEARCH_INTENT_LABELS,
+} from "@/lib/searchIntentCopy";
 import { usePortal } from "@/context/PortalContext";
 import { ModeBadge } from "./StatusBadge";
 import { clampInput, detectSensitiveInput, INPUT_LIMITS } from "@/lib/inputSafety";
+import { pickLocalized } from "@/lib/i18n";
+import { structuredCitizenSearchCore } from "@/lib/smartSearchCore";
+import { useSmartSearchHi } from "@/lib/useLazyHindiData";
 
 const POPULAR_CHIPS = [
   { slug: "income-certificate" },
@@ -35,20 +48,16 @@ export function HeroSection() {
   const [activeIndex, setActiveIndex] = useState(-1);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  const sensitiveCheck = detectSensitiveInput(query);
+  const smartSearchHi = useSmartSearchHi(language, query);
+  const smartResponse = useMemo(() => {
+    return structuredCitizenSearchCore(query, {
+      limit: 6,
+      hindiEntries: smartSearchHi,
+    });
+  }, [query, smartSearchHi]);
 
-  const suggestions = useMemo(() => {
-    if (sensitiveCheck.isSensitive) return [];
-    const q = query.trim().toLowerCase();
-    if (!q) return DOCUMENT_SUMMARIES.slice(0, 5);
-    return DOCUMENT_SUMMARIES.filter(
-      (doc) =>
-        doc.name.toLowerCase().includes(q) ||
-        doc.nameTe.toLowerCase().includes(q) ||
-        doc.categoryLabel.toLowerCase().includes(q) ||
-        doc.shortDescription.toLowerCase().includes(q)
-    ).slice(0, 6);
-  }, [query, sensitiveCheck.isSensitive]);
+  const sensitiveCheck = detectSensitiveInput(query);
+  const suggestions = smartResponse.matches.map((m) => m.entry);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -69,7 +78,7 @@ export function HeroSection() {
     }
     if (isOpen && activeIndex >= 0 && suggestions[activeIndex]) {
       setIsOpen(false);
-      router.push(`/documents/${suggestions[activeIndex].slug}`);
+      router.push(suggestions[activeIndex].href);
       return;
     }
     setIsOpen(false);
@@ -107,7 +116,7 @@ export function HeroSection() {
   const showDropdown = isOpen && !sensitiveCheck.isSensitive;
   const activeOptionId =
     showDropdown && activeIndex >= 0 && suggestions[activeIndex]
-      ? `hero-suggestion-${suggestions[activeIndex].slug}`
+      ? `hero-suggestion-${suggestions[activeIndex].id}`
       : undefined;
 
   return (
@@ -155,7 +164,11 @@ export function HeroSection() {
                     role="combobox"
                     aria-autocomplete="list"
                     aria-expanded={showDropdown}
-                    aria-controls="hero-search-listbox"
+                    aria-controls={
+                      showDropdown && suggestions.length > 0
+                        ? "hero-search-listbox"
+                        : undefined
+                    }
                     aria-activedescendant={activeOptionId}
                     aria-label={t.hero.searchPlaceholder}
                     maxLength={INPUT_LIMITS.search}
@@ -194,12 +207,21 @@ export function HeroSection() {
               {/* Autocomplete Dropdown */}
               {showDropdown && (
                 <div className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-                  <div className="border-b border-slate-100 bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    {query.trim() ? t.hero.matchingDocs : t.hero.suggestedDocs}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                    <span>
+                      {query.trim() ? t.hero.matchingDocs : t.hero.suggestedDocs}
+                    </span>
+                    {query.trim() && smartResponse.detectedIntent && (
+                      <span className="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-[#0B1F3A]">
+                        {INTENT_DETECTED_PREFIX[language]}{" "}
+                        {SEARCH_INTENT_LABELS[language][smartResponse.detectedIntent]}
+                      </span>
+                    )}
                   </div>
                   {suggestions.length === 0 ? (
                     <div className="px-4 py-4 text-sm text-slate-600">
-                      {t.hero.noExactMatchPrefix} &ldquo;{query}&rdquo;. {t.hero.noExactMatchSuffix}
+                      {t.hero.noExactMatchPrefix} &ldquo;{query}&rdquo;.{" "}
+                      {t.hero.noExactMatchSuffix}
                     </div>
                   ) : (
                     <ul
@@ -208,17 +230,22 @@ export function HeroSection() {
                       aria-label={t.hero.suggestedDocs}
                       className="divide-y divide-slate-100"
                     >
-                      {suggestions.map((doc, idx) => {
+                      {suggestions.map((entry, idx) => {
                         const isHighlighted = idx === activeIndex;
+                        const locEntry = resolveLocalizedSearchEntry(
+                          entry,
+                          language,
+                          smartSearchHi?.[entry.id]
+                        );
                         return (
                           <li
-                            key={doc.slug}
-                            id={`hero-suggestion-${doc.slug}`}
+                            key={entry.id}
+                            id={`hero-suggestion-${entry.id}`}
                             role="option"
                             aria-selected={isHighlighted}
                           >
                             <Link
-                              href={`/documents/${doc.slug}`}
+                              href={entry.href}
                               onClick={() => {
                                 setIsOpen(false);
                                 setActiveIndex(-1);
@@ -233,14 +260,15 @@ export function HeroSection() {
                                 </div>
                                 <div className="min-w-0">
                                   <p className="truncate text-sm font-semibold text-[#0B1F3A]">
-                                    {language === "te" ? doc.nameTe : doc.name}
+                                    {locEntry.title}
                                   </p>
                                   <p className="truncate text-xs text-slate-600">
-                                    {language === "te" ? doc.categoryLabelTe : doc.categoryLabel}
+                                    {SEARCH_INTENT_LABELS[language][entry.intentCategory]} ·{" "}
+                                    {locEntry.docName}
                                   </p>
                                 </div>
                               </div>
-                              <ModeBadge mode={doc.mode} />
+                              <ModeBadge mode={entry.mode} />
                             </Link>
                           </li>
                         );
@@ -265,14 +293,49 @@ export function HeroSection() {
                     href={`/documents/${chip.slug}`}
                     className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-800 hover:border-[#0B1F3A] hover:text-[#0B1F3A] transition"
                   >
-                    {language === "te" ? doc.nameTe : doc.name}
+                    {pickLocalized(language, doc.name, doc.nameTe, doc.nameHi)}
                   </Link>
                 );
               })}
+              {HERO_POPULAR_SUGGESTIONS[language].map((sample) => (
+                <button
+                  key={sample}
+                  type="button"
+                  onClick={() => {
+                    setQuery(sample);
+                    setIsOpen(true);
+                    setActiveIndex(-1);
+                  }}
+                  className="rounded-full border border-orange-300 bg-orange-50 px-3 py-1 text-xs font-semibold text-[#9A3412] hover:bg-orange-100 transition cursor-pointer"
+                >
+                  {sample}
+                </button>
+              ))}
             </div>
 
             {/* Hero Primary Buttons */}
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <Link
+                href="/assistant"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#FF9933] px-5 py-3.5 text-sm font-bold text-[#0B1F3A] shadow-md hover:bg-[#f58a1f] transition"
+              >
+                <Bot className="h-4 w-4 text-[#0B1F3A]" aria-hidden="true" />
+                <span>{pickLocalized(language, "Ask Saathi AI", "సాథీ AI ని అడగండి", "साथी AI से पूछें")}</span>
+              </Link>
+              <Link
+                href="/journey"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3.5 text-sm font-semibold text-[#0B1F3A] shadow-xs hover:border-[#0B1F3A] hover:bg-slate-50 transition"
+              >
+                <Compass className="h-4 w-4 text-[#9A3412]" aria-hidden="true" />
+                <span>{pickLocalized(language, "Journey Engine", "ప్రయాణ గైడ్", "नागरिक यात्रा गाइड")}</span>
+              </Link>
+              <Link
+                href="/schemes"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-5 py-3.5 text-sm font-semibold text-emerald-950 shadow-xs hover:bg-emerald-100 transition"
+              >
+                <Landmark className="h-4 w-4 text-emerald-800" aria-hidden="true" />
+                <span>{pickLocalized(language, "Scheme Finder", "పథకాలు", "योजना खोजकर्ता")}</span>
+              </Link>
               <Link
                 href="/documents"
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0B1F3A] px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-[#0B1F3A]/15 hover:bg-[#133158] transition"
@@ -336,10 +399,10 @@ export function HeroSection() {
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-[#0B1F3A] group-hover:underline">
-                          {language === "te" ? "ఆదాయ ధృవీకరణ పత్రం" : "Income Certificate Guide"}
+                          {pickLocalized(language, "Income Certificate Guide", "ఆదాయ ధృవీకరణ పత్రం", "आय प्रमाणपत्र गाइड")}
                         </p>
                         <p className="truncate text-xs text-slate-600">
-                          MeeSeva • {language === "te" ? "తహసీల్దార్ పరిశీలన" : "Tahsildar Verification"}
+                          MeeSeva • {pickLocalized(language, "Tahsildar Verification", "తహసీల్దార్ పరిశీలన", "तहसीलदार सत्यापन")}
                         </p>
                       </div>
                     </div>
@@ -364,7 +427,7 @@ export function HeroSection() {
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-[#0B1F3A] group-hover:underline">
-                          {language === "te" ? "ఆధార్ నమోదు & అప్‌డేట్" : "Aadhaar Enrolment & Update"}
+                          {pickLocalized(language, "Aadhaar Enrolment & Update", "ఆధార్ నమోదు & అప్‌డేట్", "आधार नामांकन व अपडेट")}
                         </p>
                         <p className="truncate text-xs text-slate-600">
                           UIDAI • PoI / PoA / DoB
@@ -386,10 +449,15 @@ export function HeroSection() {
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-[#0B1F3A] group-hover:underline">
-                          {language === "te" ? "నెల్లూరు MeeSeva & MRO శోధన" : "Nellore MeeSeva & MRO Locator"}
+                          {pickLocalized(language, "Sample Office & CSC Locators", "నమూనా కార్యాలయ & CSC శోధన", "नमूना कार्यालय व CSC लोकेटर")}
                         </p>
                         <p className="truncate text-xs text-slate-600">
-                          {language === "te" ? "9 నమూనా కేంద్రాలు (Demo)" : "9 Sample Centres Mapped (Demo)"}
+                          {pickLocalized(
+                            language,
+                            `${SAMPLE_OFFICE_COUNT} AP Demo Centres + National Portals`,
+                            `${SAMPLE_OFFICE_COUNT} AP డెమో కేంద్రాలు + అధికారిక పోర్టల్స్`,
+                            `${SAMPLE_OFFICE_COUNT} AP डेमो केंद्र + आधिकारिक पोर्टल`
+                          )}
                         </p>
                       </div>
                     </div>

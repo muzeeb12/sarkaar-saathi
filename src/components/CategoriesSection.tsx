@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CATEGORIES } from "@/data/categories";
 import { DOCUMENT_SUMMARIES } from "@/data/documentSummaries";
 import { usePortal } from "@/context/PortalContext";
+import { pickLocalized } from "@/lib/i18n";
 import { PortalIcon } from "./CategoryIcon";
 import { ChevronRight } from "lucide-react";
 
@@ -49,10 +50,10 @@ export function CategoriesSection() {
                     <PortalIcon name={cat.iconName} className="h-5 w-5" />
                   </div>
                   <h3 className="mt-4 text-base font-bold text-[#0B1F3A] group-hover:text-[#1d4477]">
-                    {language === "te" ? cat.nameTe : cat.name}
+                    {pickLocalized(language, cat.name, cat.nameTe, cat.nameHi)}
                   </h3>
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                    {language === "te" ? cat.descriptionTe : cat.description}
+                    {pickLocalized(language, cat.description, cat.descriptionTe, cat.descriptionHi)}
                   </p>
                 </div>
 
